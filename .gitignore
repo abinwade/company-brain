@@ -1,0 +1,13 @@
+# Runtime state — logs, sessions, password hashes, the SQL mirror.
+# None of this is source code, and var/users.json + var/sessions.json +
+# var/INITIAL_EDITOR_CREDENTIALS.txt contain real credential material —
+# never commit this directory.
+var/
+
+# Leftover export artifacts from an earlier, unrelated experiment —
+# not part of the current corpus.
+docx/
+
+__pycache__/
+*.pyc
+.DS_Store
