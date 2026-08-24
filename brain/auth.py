@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
 from pathlib import Path
@@ -85,14 +86,28 @@ def verify_password(username: str, password: str) -> str | None:
 
 
 def ensure_seed_user() -> dict | None:
-    """First run only: create one test editor account with a freshly
-    generated password, write it to var/INITIAL_EDITOR_CREDENTIALS.txt
-    (local file, never printed to a shared log), and return it so the
-    caller can also surface it directly once. Returns None if accounts
-    already exist — this only ever fires once.
+    """First run only: create one editor account. Returns None if accounts
+    already exist — this only ever fires once per persistent var/ dir.
+
+    On a host with an ephemeral filesystem (e.g. Render's free tier),
+    var/ — and with it every account — gets wiped on every restart, which
+    otherwise means a brand-new random password each time. Setting
+    BRAIN_ADMIN_USERNAME + BRAIN_ADMIN_PASSWORD (as environment variables
+    on the host, never in code) makes that account's credentials fixed
+    across restarts instead. Without them, falls back to the original
+    behavior: one random password, written to
+    var/INITIAL_EDITOR_CREDENTIALS.txt (local file, never printed to a
+    shared log) and returned so the caller can surface it once.
     """
     if USERS_PATH.exists():
         return None
+
+    env_user = os.environ.get("BRAIN_ADMIN_USERNAME")
+    env_pass = os.environ.get("BRAIN_ADMIN_PASSWORD")
+    if env_user and env_pass:
+        create_user(env_user, env_pass, role="editor")
+        return {"username": env_user, "password": env_pass}
+
     password = secrets.token_urlsafe(9)
     create_user("editor", password, role="editor")
     VAR_DIR.mkdir(parents=True, exist_ok=True)
