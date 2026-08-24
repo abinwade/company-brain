@@ -398,6 +398,7 @@ function renderAskAnswer(answer) {
     if (c.owner) meta.push(`owner: ${esc(c.owner)}`);
     if (c.updated) meta.push(`updated: ${esc(c.updated)}`);
     if (meta.length) inner += ` <span style="color:#8b93a7">(${meta.join(' · ')})</span>`;
+    if (c.matched && c.matched.length) inner += ` <span style="color:#a08b5c" title="query words found in this section">matched: ${c.matched.map(esc).join(', ')}</span>`;
     if (c.related && c.related.length) inner += ` <span style="color:#5c8ba0">→ ${c.related.map(esc).join(', ')}</span>`;
     pill.innerHTML = inner;
     const up = document.createElement('button'); up.textContent = '👍';
@@ -569,7 +570,14 @@ qInput.addEventListener('keydown', (e) => {
   }
 });
 
+function isRevertAllCommand(text) {
+  return /^(revert|undo)\\s+(all|everything)\\b/i.test(text.trim());
+}
+
 async function submitCommand(text) {
+  if (isRevertAllCommand(text) && !confirm('This reverts every un-reverted edit across the whole corpus back to its earliest recorded state. Continue?')) {
+    return { ok: false, intent: 'revert_all', error: 'cancelled' };
+  }
   addMsg('user', esc(text));
   const res = await fetch('/api/command', { method: 'POST', headers: {'content-type':'application/json'},
     body: JSON.stringify({ text, team: currentTeam || null }) });
@@ -693,9 +701,11 @@ async function loadTools() {
     btn.onclick = async () => {
       const kwargs = {};
       for (const p of t.params) {
-        const val = prompt(`${t.name} — ${p}:`);
+        const hasDefault = p.default !== null && p.default !== undefined;
+        const label = hasDefault ? `${p.name} (${p.type}, default ${p.default}):` : `${p.name} (${p.type}, required):`;
+        const val = prompt(`${t.name} — ${label}`, hasDefault ? String(p.default) : '');
         if (val === null) return;
-        if (val !== '') kwargs[p] = val;
+        if (val !== '') kwargs[p.name] = val;
       }
       const argStr = Object.entries(kwargs).map(([k, v]) => `${k}=${v}`).join(', ');
       addMsg('user', `[tool] ${esc(t.name)}(${esc(argStr)})`);
@@ -1039,7 +1049,7 @@ loadActivity();
 loadVersions();
 loadSettings();
 loadWhoami();
-addMsg('brain', "Hi — I'm the Company Brain. Ask a question, or tell me what to change. <details class=\\"cmd-ref\\"><summary>Show all commands</summary><table class=\\"cmd-table\\"><tr><td><code>move &lt;item&gt; from &lt;doc A&gt; to &lt;doc B&gt;</code></td><td>relocate an item between two docs</td></tr><tr><td><code>replace 'X' with 'Y'</code></td><td>find &amp; replace, across every doc that has it</td></tr><tr><td><code>add 'X' to the top/bottom of &lt;doc&gt;</code></td><td>insert a line</td></tr><tr><td><code>view lines of &lt;doc&gt;</code></td><td>show every line, numbered</td></tr><tr><td><code>replace line N in &lt;doc&gt; with 'X'</code></td><td>edit one exact line (or click Edit on a numbered line)</td></tr><tr><td><code>move line N from &lt;doc A&gt; to line M in &lt;doc B&gt;</code></td><td>relocate one line between docs (<code>copy line ...</code> keeps the original)</td></tr><tr><td><code>in &lt;doc&gt;: &lt;question&gt;</code></td><td>ask about one document by name — shows owner + last-updated too</td></tr><tr><td><code>SELECT ... FROM documents</code></td><td>real read-only SQL (schema: documents, chunks)</td></tr><tr><td><code>versions of &lt;doc&gt;</code></td><td>edit history, including linked docs</td></tr><tr><td><code>revert all</code></td><td>undo everything</td></tr></table><div class=\\"cmd-note\\">Uploads are indexed (meaning + SQL) before anything else touches them — you'll see each step. Anything edit-shaped that doesn't match a pattern above fails loudly instead of guessing.</div></details>");
+addMsg('brain', "Hi — I'm the Company Brain. Ask a question, or tell me what to change. <details class=\\"cmd-ref\\"><summary>Show all commands</summary><table class=\\"cmd-table\\"><tr><td><code>move &lt;item&gt; from &lt;doc A&gt; to &lt;doc B&gt;</code></td><td>relocate an item between two docs</td></tr><tr><td><code>replace 'X' with 'Y'</code></td><td>find &amp; replace, across every doc that has it</td></tr><tr><td><code>add 'X' to the top/bottom of &lt;doc&gt;</code></td><td>insert a line</td></tr><tr><td><code>view lines of &lt;doc&gt;</code></td><td>show every line, numbered</td></tr><tr><td><code>replace line N in &lt;doc&gt; with 'X'</code></td><td>edit one exact line (or click Edit on a numbered line)</td></tr><tr><td><code>move line N from &lt;doc A&gt; to line M in &lt;doc B&gt;</code></td><td>relocate one line between docs (<code>copy line ...</code> keeps the original)</td></tr><tr><td><code>in &lt;doc&gt;: &lt;question&gt;</code></td><td>ask about one document by name — shows owner + last-updated too</td></tr><tr><td><code>list documents</code></td><td>every doc at a glance (or <code>list documents for &lt;team&gt;</code>)</td></tr><tr><td><code>SELECT ... FROM documents</code></td><td>real read-only SQL (schema: documents, chunks)</td></tr><tr><td><code>versions of &lt;doc&gt;</code></td><td>edit history, including linked docs</td></tr><tr><td><code>undo</code></td><td>revert just your own last edit</td></tr><tr><td><code>revert all</code></td><td>revert every un-reverted edit, corpus-wide (asks to confirm)</td></tr></table><div class=\\"cmd-note\\">Uploads are indexed (meaning + SQL) before anything else touches them — you'll see each step. Anything edit-shaped that doesn't match a pattern above fails loudly instead of guessing.</div></details>");
 </script>
 </body>
 </html>
@@ -1226,7 +1236,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if router.classify(text) in WRITE_INTENTS and not self._require_editor():
                 return
-            self._send_json(router.route(text, team=team))
+            session = auth.get_session(self._session_token())
+            activity.set_current_username(session["username"] if session else "")
+            self._send_json(router.route(text, team=team, role=self._role()))
         elif path == "/api/upload":
             if not self._require_editor():
                 return
@@ -1294,7 +1306,7 @@ class Handler(BaseHTTPRequestHandler):
             name = path.rsplit("/", 1)[-1]
             try:
                 self._send_json(tools.invoke_tool(name, **{k: v for k, v in data.items() if v}))
-            except (KeyError, TypeError) as e:
+            except (KeyError, TypeError, ValueError) as e:
                 self._send_json({"error": str(e)}, 400)
         else:
             self._send_json({"error": "not found"}, 404)

@@ -39,15 +39,36 @@ from .qa import ask, get_index
 _REGISTRY: dict[str, dict] = {}
 
 
+def _annotation_name(annotation) -> str:
+    """`from __future__ import annotations` (this module included) makes
+    every annotation a bare string ('int', 'float', ...) at runtime rather
+    than the actual type object, so this has to handle both forms."""
+    if annotation is inspect.Parameter.empty:
+        return "str"
+    if isinstance(annotation, str):
+        return annotation
+    return getattr(annotation, "__name__", str(annotation))
+
+
 def tool(name: str, description: str):
     def decorator(fn: Callable):
-        params = [p for p in inspect.signature(fn).parameters]
+        params = []
+        for pname, p in inspect.signature(fn).parameters.items():
+            params.append({
+                "name": pname,
+                "type": _annotation_name(p.annotation),
+                "default": None if p.default is inspect.Parameter.empty else p.default,
+            })
         _REGISTRY[name] = {"fn": fn, "description": description, "params": params}
         return fn
     return decorator
 
 
 def list_tools() -> list[dict]:
+    """Each param carries {name, type, default} — read off the function's
+    own signature and type hints, so the UI can show a sane placeholder
+    (e.g. 'days (int, default 90)') without a tool author writing any
+    extra metadata by hand."""
     return [
         {"name": name, "description": spec["description"], "params": spec["params"]}
         for name, spec in _REGISTRY.items()

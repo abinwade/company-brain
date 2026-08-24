@@ -118,7 +118,7 @@ def apply_instruction(instruction: str, k: int = 8) -> dict:
             files.append(path)
 
     base_url = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com")
-    model = os.environ.get("BRAIN_MODEL", "claude-3-5-haiku-latest")
+    model = os.environ.get("BRAIN_MODEL", "claude-haiku-4-5")
     changed = []
     for path in files:
         original = path.read_text(encoding="utf-8")

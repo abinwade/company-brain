@@ -43,6 +43,11 @@ INSERT_RE = re.compile(
 )
 BULK_TARGET_RE = re.compile(r"^(?:every|all)\s+(?:file|files|document|documents|doc|docs)$", re.IGNORECASE)
 REVERT_ALL_RE = re.compile(r"^(?:revert|undo)\s+(?:all|everything)\b", re.IGNORECASE)
+UNDO_RE = re.compile(r"^undo(?:\s+(?:my\s+)?last\s+edit)?[\.\!]*$", re.IGNORECASE)
+LIST_DOCS_RE = re.compile(
+    r"^(?:list|show)\s+(?:all\s+)?docu?ments?(?:\s+(?:for|of|in)\s+(?P<team>.+?))?[\.\?!]*$",
+    re.IGNORECASE,
+)
 VERSIONS_RE = re.compile(
     r"^(?:show\s+)?(?:version\s+history|versions|edit\s+history|edits?)\s+(?:of|for|on|to)\s+(?P<doc>.+?)[\.\?!]*$",
     re.IGNORECASE,
@@ -309,6 +314,57 @@ def _execute_revert_all(command: str) -> dict:
     return {"intent": "revert_all", "ok": True, "entry": entry}
 
 
+def _execute_undo(command: str) -> dict:
+    """Bare 'undo' — reverts only the caller's own most recent un-reverted
+    edit, not an arbitrary #N and not the whole corpus. The scope is
+    'edits by this username' when logged in as someone identifiable,
+    falling back to 'the single most recent edit by anyone' otherwise
+    (matches how the CLI has no login concept at all).
+    """
+    username = activity.get_current_username()
+    target = activity.most_recent_undoable(username)
+    if target is None:
+        scope = f" by {username}" if username else ""
+        return _fail(command, "undo", f"No undoable edit{scope} found in the activity log.")
+    try:
+        entry = activity.revert_entry(target["id"])
+    except (KeyError, ValueError) as e:
+        return _fail(command, "undo", str(e))
+    return {"intent": "undo", "ok": True, "entry": entry}
+
+
+def _execute_list_documents(command: str, team: str | None = None, role: str = "editor") -> dict:
+    """'list documents' / 'list documents for <team>' — a friendlier front
+    end for the same sqlstore.query() SQL already uses, so it gets the
+    same role-based sensitivity filtering and the same result shape the
+    UI already knows how to render (columns + rows), for zero new
+    frontend code.
+    """
+    if team:
+        result = sqlstore.query(
+            "SELECT title, team, doc_type, sensitivity, owner, updated FROM documents WHERE team = ? ORDER BY title",
+            params=(team,),
+            role=role,
+        )
+    else:
+        result = sqlstore.query(
+            "SELECT title, team, doc_type, sensitivity, owner, updated FROM documents ORDER BY title",
+            role=role,
+        )
+    if not result["ok"]:
+        return _fail(command, "sql", result["error"])
+    entry = activity.log_entry(
+        command=command,
+        intent="sql",
+        summary=f"{result['row_count']} document(s) listed" + (f" for team '{team}'" if team else ""),
+    )
+    return {
+        "intent": "sql", "ok": True, "entry": entry,
+        "columns": result["columns"], "rows": result["rows"],
+        "row_count": result["row_count"], "truncated": result["truncated"],
+    }
+
+
 def _execute_versions(command: str, doc_text: str) -> dict:
     """Show the edit timeline for one document AND everything its
     related: frontmatter points at — this is the concrete answer to
@@ -378,13 +434,13 @@ def _execute_view(command: str, doc_text: str) -> dict:
     }
 
 
-def _execute_sql(command: str) -> dict:
+def _execute_sql(command: str, role: str = "editor") -> dict:
     """Real SQL, against the structured mirror sqlstore.py keeps in sync
     with the index. Two tables: documents, chunks — schema is in
     sqlstore.schema_summary(). This is deliberately NOT a toy parser; it's
     stdlib sqlite3, so WHERE/JOIN/GROUP BY/aggregates all genuinely work.
     """
-    result = sqlstore.query(command)
+    result = sqlstore.query(command, role=role)
     if not result["ok"]:
         return _fail(command, "sql", result["error"])
 
@@ -569,8 +625,8 @@ def _execute_line_move(
     return {"intent": "line_move", "ok": True, "entry": entry}
 
 
-def _execute_ask(command: str, team: str | None = None) -> dict:
-    result = qa.ask(command, team=team)
+def _execute_ask(command: str, team: str | None = None, role: str = "editor") -> dict:
+    result = qa.ask(command, team=team, role=role)
     entry = activity.log_entry(
         command=command,
         intent="ask",
@@ -580,7 +636,7 @@ def _execute_ask(command: str, team: str | None = None) -> dict:
     return {"intent": "ask", "ok": True, "entry": entry, "answer": result}
 
 
-def _execute_scoped_ask(command: str, doc_text: str, question: str, team: str | None = None) -> dict:
+def _execute_scoped_ask(command: str, doc_text: str, question: str, team: str | None = None, role: str = "editor") -> dict:
     """'in <doc>: <question>' — the same ask() engine, restricted to one
     document's own chunks instead of the whole corpus. Returns the exact
     same shape as a normal ask, intent 'ask' included, so it renders
@@ -593,7 +649,7 @@ def _execute_scoped_ask(command: str, doc_text: str, question: str, team: str | 
     if not doc_id:
         return _fail(command, "ask", f"Couldn't match '{doc_text}' to a known document.")
 
-    result = qa.ask(question, team=team, doc_ids={doc_id})
+    result = qa.ask(question, team=team, doc_ids={doc_id}, role=role)
     entry = activity.log_entry(
         command=command,
         intent="ask",
@@ -608,7 +664,7 @@ def _fail(command: str, intent: str, error: str) -> dict:
     return {"intent": intent, "ok": False, "error": error, "entry": entry}
 
 
-WRITE_INTENTS = {"trade", "replace", "insert", "line_edit", "line_move", "revert_all", "revert", "instruction", "manual_link", "manual_unlink", "clear_links", "upload", "relink"}
+WRITE_INTENTS = {"trade", "replace", "insert", "line_edit", "line_move", "revert_all", "revert", "undo", "instruction", "manual_link", "manual_unlink", "clear_links", "upload", "relink"}
 
 
 def classify(command: str) -> str:
@@ -623,6 +679,10 @@ def classify(command: str) -> str:
         return "sql"
     if REVERT_ALL_RE.match(command):
         return "revert_all"
+    if UNDO_RE.match(command):
+        return "undo"
+    if LIST_DOCS_RE.match(command):
+        return "list_documents"
     if VERSIONS_RE.match(command):
         return "versions"
     if VIEW_RE.match(command):
@@ -644,17 +704,24 @@ def classify(command: str) -> str:
     return "ask"
 
 
-def route(command: str, team: str | None = None) -> dict:
+def route(command: str, team: str | None = None, role: str = "editor") -> dict:
     command = command.strip()
     if not command:
         return {"intent": "ask", "ok": False, "error": "empty command"}
 
     if SQL_RE.match(command):
-        return _execute_sql(command)
+        return _execute_sql(command, role=role)
 
     m = REVERT_ALL_RE.match(command)
     if m:
         return _execute_revert_all(command)
+
+    if UNDO_RE.match(command):
+        return _execute_undo(command)
+
+    m = LIST_DOCS_RE.match(command)
+    if m:
+        return _execute_list_documents(command, team=(m.group("team") or "").strip() or None, role=role)
 
     m = VERSIONS_RE.match(command)
     if m:
@@ -690,7 +757,7 @@ def route(command: str, team: str | None = None) -> dict:
 
     m = SCOPED_ASK_RE.match(command)
     if m:
-        return _execute_scoped_ask(command, m.group("doc").strip(), m.group("question").strip(), team=team)
+        return _execute_scoped_ask(command, m.group("doc").strip(), m.group("question").strip(), team=team, role=role)
 
     if EDIT_SIGNAL_RE.match(command):
         if os.environ.get("ANTHROPIC_API_KEY"):
@@ -703,7 +770,8 @@ def route(command: str, team: str | None = None) -> dict:
             "\"move <item> from <doc A> to <doc B>\", \"replace 'X' with 'Y'\", "
             "\"add 'X' to the top/bottom of <doc>\" (or 'every file' / 'all documents'), "
             "\"replace line N in <doc> with 'X'\", \"move line N from <doc A> to line M in <doc B>\", "
-            "\"revert all\", \"versions of <doc>\", \"view lines of <doc>\", \"in <doc>: <question>\".",
+            "\"undo\" (your last edit), \"revert all\", \"versions of <doc>\", \"view lines of <doc>\", "
+            "\"list documents\" (or 'list documents for <team>'), \"in <doc>: <question>\".",
         )
 
-    return _execute_ask(command, team=team)
+    return _execute_ask(command, team=team, role=role)

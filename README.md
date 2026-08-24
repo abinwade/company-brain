@@ -6,6 +6,8 @@ A shared research assistant for a company's own documents — ask it anything in
 - [Project overview](https://claude.ai/code/artifact/c0343f28-05d9-490f-869b-1279d7945690) — what's built, access control, version history, tools, roadmap
 - [How it's built](https://claude.ai/code/artifact/88c0caf0-9675-4463-86a0-0ebb0dabd247) — the architecture, explained with diagrams
 
+The same two pages also live in [`site/`](site/) as plain static HTML (`site/index.html`, `site/architecture.html`) — deployable to Netlify with zero build config (see below), and printable to PDF directly from a browser's Print dialog.
+
 ## Run it
 
 Requires Python 3.10+. No `pip install` needed.
@@ -47,8 +49,18 @@ Run `python3 -m brain --help` for the full list.
 ```
 brain/          all application code (router, auth, index, tools, server, cli)
 data/           the document corpus (markdown, frontmatter-tagged)
+site/           the two write-ups above, as standalone static HTML
 var/            runtime state — generated on first run, gitignored
 ```
+
+## Deploy the write-up to Netlify
+
+`site/` is a plain static site — no build step, no dependencies.
+
+1. [netlify.com](https://www.netlify.com) → **Add new site → Import an existing project → Deploy with GitHub**.
+2. Pick this repo.
+3. Build command: leave blank. Publish directory: `site`.
+4. Deploy — Netlify gives you a `*.netlify.app` URL immediately, and redeploys automatically on every push to `main`.
 
 ## Notes
 

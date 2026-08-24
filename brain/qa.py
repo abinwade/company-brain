@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 
 from .feedback import correction_chunks
-from .index import Index
+from .index import Index, tokenize
 from .store import load_corpus
 
 _index: Index | None = None
@@ -162,9 +162,10 @@ def _doc_titles(index: Index) -> dict[str, str]:
     return titles
 
 
-def ask(question: str, team: str | None = None, k: int = 5, doc_ids: set[str] | None = None) -> dict:
+def ask(question: str, team: str | None = None, k: int = 5, doc_ids: set[str] | None = None, role: str = "editor") -> dict:
     index = get_index()
-    hits = index.search(question, k=k, team=team, doc_ids=doc_ids)
+    allow_sensitivity = ("public", "internal", "restricted") if role == "editor" else ("public", "internal")
+    hits = index.search(question, k=k, team=team, doc_ids=doc_ids, allow_sensitivity=allow_sensitivity)
     titles = _doc_titles(index)
 
     answer = _generative_answer(question, hits)
@@ -172,6 +173,8 @@ def ask(question: str, team: str | None = None, k: int = 5, doc_ids: set[str] | 
     if answer is None:
         answer = _extractive_answer(question, hits)
         mode = "extractive"
+
+    q_tokens = set(tokenize(question))
 
     return {
         "question": question,
@@ -188,6 +191,14 @@ def ask(question: str, team: str | None = None, k: int = 5, doc_ids: set[str] | 
                 "owner": chunk.metadata.get("owner", ""),
                 "updated": chunk.updated,
                 "related": [titles.get(rid, rid) for rid in chunk.metadata.get("related", [])],
+                # Why this matched, in plain terms — the actual query words
+                # that also appear in this chunk, longest/most-specific
+                # first, independent of the TF-IDF weighting that produced
+                # the score above.
+                "matched": sorted(
+                    q_tokens & set(tokenize(f"{chunk.title} {chunk.heading} {chunk.text}")),
+                    key=lambda t: (-len(t), t),
+                )[:5],
             }
             for chunk, score in hits
         ],

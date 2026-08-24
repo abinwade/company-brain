@@ -22,6 +22,7 @@ quietly changed back.
 
 from __future__ import annotations
 
+import contextvars
 import difflib
 import json
 import time
@@ -31,6 +32,21 @@ from . import versions
 
 VAR_DIR = Path(__file__).resolve().parent.parent / "var"
 LOG_PATH = VAR_DIR / "activity.jsonl"
+
+# Set once per request (server.py, right before router.route()) so
+# log_entry() can stamp who ran a command without every router.py
+# function threading a username parameter through. ThreadingHTTPServer
+# gives each request its own fresh thread, and contextvars snapshot per
+# thread at spawn, so this never leaks between concurrent requests.
+_CURRENT_USERNAME: contextvars.ContextVar[str] = contextvars.ContextVar("current_username", default="")
+
+
+def set_current_username(username: str) -> None:
+    _CURRENT_USERNAME.set(username or "")
+
+
+def get_current_username() -> str:
+    return _CURRENT_USERNAME.get()
 
 
 def _read_all() -> list[dict]:
@@ -95,6 +111,7 @@ def log_entry(
         "paths": [f["path"] for f in files],
         "reverted": False,
         "revert_of": revert_of,
+        "username": get_current_username(),
     }
     _append(entry)
 
@@ -169,7 +186,25 @@ def revert_entry(entry_id: int) -> dict:
     )
 
 
-EDIT_INTENTS = {"trade", "replace", "insert", "instruction"}
+EDIT_INTENTS = {
+    "trade", "replace", "insert", "instruction",
+    "line_edit", "line_move", "manual_link", "manual_unlink", "clear_links",
+}
+
+
+def most_recent_undoable(username: str = "") -> dict | None:
+    """The newest not-yet-reverted edit-type entry, optionally scoped to
+    one username — this is what a bare 'undo' reverts, so it only ever
+    touches your own last change rather than reaching further back into
+    history the way picking an arbitrary #N or 'revert all' can.
+    """
+    for e in reversed(_read_all()):  # newest first
+        if e["intent"] not in EDIT_INTENTS or e["reverted"]:
+            continue
+        if username and e.get("username", "") != username:
+            continue
+        return e
+    return None
 
 
 def revert_all(command: str = "revert all") -> dict:

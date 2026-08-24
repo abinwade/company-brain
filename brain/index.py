@@ -72,7 +72,7 @@ class Index:
         k: int = 5,
         team: str | None = None,
         doc_ids: set[str] | None = None,
-        allow_sensitivity: tuple[str, ...] = ("internal", "restricted"),
+        allow_sensitivity: tuple[str, ...] = ("public", "internal", "restricted"),
     ) -> list[tuple[Chunk, float]]:
         q_tokens = Counter(tokenize(query))
         q_vec = {}

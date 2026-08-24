@@ -38,6 +38,8 @@ _writer: sqlite3.Connection | None = None
 _reader: sqlite3.Connection | None = None
 
 SCHEMA = """
+DROP VIEW IF EXISTS documents_visible;
+DROP VIEW IF EXISTS chunks_visible;
 DROP TABLE IF EXISTS chunks;
 DROP TABLE IF EXISTS documents;
 
@@ -65,7 +67,27 @@ CREATE TABLE chunks (
     team TEXT,
     sensitivity TEXT
 );
+
+-- Role-scoped views: anything not editor gets routed to these instead of
+-- the real tables (see query()'s _restrict_to_visible), so a 'restricted'
+-- row is never even in the result set for a non-editor caller, not just
+-- filtered by convention.
+CREATE VIEW documents_visible AS SELECT * FROM documents WHERE sensitivity IN ('public', 'internal');
+CREATE VIEW chunks_visible AS SELECT * FROM chunks WHERE sensitivity IN ('public', 'internal');
 """
+
+_VISIBLE_TABLE_RE = re.compile(r"\b(documents|chunks)\b", re.IGNORECASE)
+
+
+def _restrict_to_visible(sql: str) -> str:
+    """Rewrite bare 'documents'/'chunks' identifiers to the sensitivity-
+    filtered views for non-editor callers. Safe here specifically because
+    the schema only ever has these two table names — a user query has no
+    legitimate reason to reference the literal word 'documents' or
+    'chunks' as anything other than the table (no columns or aliases share
+    those names), so a blind word-boundary substitution can't misfire.
+    """
+    return _VISIBLE_TABLE_RE.sub(lambda m: m.group(1).lower() + "_visible", sql)
 
 FORBIDDEN_RE = re.compile(
     r"\b(insert|update|delete|drop|alter|attach|detach|pragma|create|vacuum|reindex)\b"
@@ -139,12 +161,17 @@ def _looks_like_stacked_queries(sql: str) -> bool:
     return len(starts) > 1
 
 
-def query(sql: str, limit: int = 200, params: tuple = ()) -> dict:
+def query(sql: str, limit: int = 200, params: tuple = (), role: str = "editor") -> dict:
     """Run a read-only SELECT (or WITH ... SELECT) against the mirror.
 
     `params` are bound with sqlite3's normal '?' placeholders — tools built
     on top of this (tools.py) should always pass user-supplied values this
     way rather than interpolating them into the SQL string.
+
+    `role != "editor"` (anonymous or viewer) gets transparently routed to
+    documents_visible/chunks_visible instead of the real tables, so
+    'restricted' rows are excluded from the actual result set — not just
+    hidden by a WHERE clause a differently-shaped query could dodge.
     """
     _ensure_connections()
     stripped = sql.strip().rstrip(";")
@@ -157,6 +184,9 @@ def query(sql: str, limit: int = 200, params: tuple = ()) -> dict:
         return {"ok": False, "error": "only read-only SELECT queries are allowed (no INSERT/UPDATE/DELETE/DROP/etc.)"}
     if _looks_like_stacked_queries(stripped):
         return {"ok": False, "error": "looks like more than one query is in the box — only one SELECT/WITH statement runs at a time. Run them one after another."}
+
+    if role != "editor":
+        stripped = _restrict_to_visible(stripped)
 
     try:
         with _lock:

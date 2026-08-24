@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company Brain — Project Overview</title>
+<meta name="description" content="What Company Brain is, how access control and version history work, the tool ecosystem, and the roadmap.">
+<style>
+  :root {
+    --paper: #F2ECDD; --paper-raised: #FBF8EF; --ink: #221F1A; --ink-soft: #5B5642;
+    --rule: #CBBF9D; --ledger: #2F5D50; --ledger-soft: #E4E9DD; --brass: #8C6226;
+    --brass-soft: #F0E2C4; --code-bg: #EAE2C9; --shadow: 0 1px 0 rgba(34,31,26,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14181A; --paper-raised: #1D2224; --ink: #ECE6D6; --ink-soft: #A79E86;
+      --rule: #3A4038; --ledger: #5FA98D; --ledger-soft: #1B2924; --brass: #D3A857;
+      --brass-soft: #2B2418; --code-bg: #1E2320; --shadow: 0 1px 0 rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181A; --paper-raised: #1D2224; --ink: #ECE6D6; --ink-soft: #A79E86;
+    --rule: #3A4038; --ledger: #5FA98D; --ledger-soft: #1B2924; --brass: #D3A857;
+    --brass-soft: #2B2418; --code-bg: #1E2320; --shadow: 0 1px 0 rgba(0,0,0,0.3);
+  }
+  :root[data-theme="light"] {
+    --paper: #F2ECDD; --paper-raised: #FBF8EF; --ink: #221F1A; --ink-soft: #5B5642;
+    --rule: #CBBF9D; --ledger: #2F5D50; --ledger-soft: #E4E9DD; --brass: #8C6226;
+    --brass-soft: #F0E2C4; --code-bg: #EAE2C9; --shadow: 0 1px 0 rgba(34,31,26,0.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 16.5px; line-height: 1.6; }
+  .sheet { max-width: 760px; margin: 0 auto; padding: 60px 26px 90px; }
+  h1, h2, h3 { font-family: Iowan Old Style, "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    font-weight: 600; text-wrap: balance; color: var(--ink); }
+  .eyebrow { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
+    letter-spacing: 0.11em; text-transform: uppercase; color: var(--ledger); display: block; margin-bottom: 8px; }
+  header.title-block { border-bottom: 1px solid var(--rule); padding-bottom: 26px; margin-bottom: 8px; }
+  header.title-block h1 { font-size: 38px; line-height: 1.15; margin: 8px 0 10px; }
+  header.title-block p.dek { font-size: 17px; color: var(--ink-soft); max-width: 58ch; margin: 0; }
+  .meta-row { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-top: 18px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; color: var(--ink-soft); }
+  .meta-row span b { color: var(--ink); font-weight: 600; }
+  section { margin: 46px 0; }
+  h2 { font-size: 23px; margin: 0 0 10px; }
+  h3 { font-size: 16px; margin: 4px 0 8px; }
+  p { margin: 0 0 12px; max-width: 64ch; }
+  p.lede { font-size: 16.5px; color: var(--ink-soft); }
+  .analogy { background: var(--paper-raised); border-left: 3px solid var(--ledger); padding: 12px 16px;
+    margin: 14px 0; box-shadow: var(--shadow); font-size: 14.5px; color: var(--ink-soft); }
+  .analogy b { color: var(--ink); }
+  figure { margin: 18px 0 6px; }
+  figure svg { max-width: 100%; height: auto; display: block; }
+  .diagram-frame { background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 4px;
+    padding: 16px 12px; box-shadow: var(--shadow); overflow-x: auto; }
+  figcaption { font-size: 12.5px; color: var(--ink-soft); margin-top: 9px; text-align: center; }
+  table.tools { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13.5px; }
+  table.tools th { text-align: left; font-family: ui-monospace, monospace; font-size: 10.5px; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--ink-soft); padding: 0 10px 7px 0; border-bottom: 1px solid var(--rule); }
+  table.tools td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.tools tr:last-child td { border-bottom: none; }
+  table.tools td.name { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--ledger);
+    white-space: nowrap; font-weight: 600; }
+  table.tools td.desc { color: var(--ink-soft); }
+  .roadmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .roadmap-col { background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 4px;
+    padding: 14px 15px; box-shadow: var(--shadow); }
+  .roadmap-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-family: ui-monospace, monospace;
+    color: var(--brass); margin: 0 0 10px; }
+  .roadmap-col ul { margin: 0; padding-left: 16px; font-size: 13px; color: var(--ink-soft); }
+  .roadmap-col li { margin-bottom: 7px; }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat-tile { flex: 1 1 140px; background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 4px;
+    padding: 12px 14px; box-shadow: var(--shadow); }
+  .stat-tile b { display: block; font-family: ui-monospace, monospace; font-size: 15px; color: var(--ink); }
+  .stat-tile span { font-size: 11px; color: var(--ink-soft); }
+  .badge { display: inline-block; font-family: ui-monospace, monospace; font-size: 10px; letter-spacing: 0.05em;
+    text-transform: uppercase; padding: 2px 7px; border-radius: 3px; }
+  .badge.open { background: var(--ledger-soft); color: var(--ledger); }
+  .badge.gated { background: var(--brass-soft); color: var(--brass); }
+  .divider { border: none; border-top: 1px solid var(--rule); margin: 50px 0; }
+  footer { font-size: 12.5px; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 18px; margin-top: 56px; }
+  @media (max-width: 620px) {
+    .sheet { padding: 40px 18px 70px; }
+    header.title-block h1 { font-size: 30px; }
+    .roadmap { grid-template-columns: 1fr; }
+  }
+  @media print {
+    @page { margin: 1.4cm; }
+    :root {
+      --paper: #ffffff; --paper-raised: #F7F4EA; --ink: #221F1A; --ink-soft: #5B5642;
+      --rule: #C7BB98; --ledger: #2F5D50; --brass: #8C6226; --shadow: none;
+    }
+    body { font-size: 12.5px; }
+    .sheet { max-width: 100%; padding: 0; }
+    .diagram-frame, .stat-tile, .roadmap-col, .analogy, table.tools { box-shadow: none; break-inside: avoid; }
+    figure { break-inside: avoid; }
+    section { margin: 26px 0; break-inside: avoid-page; }
+    a { color: var(--ledger); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+<nav style="margin-bottom:20px;font-family:ui-monospace,monospace;font-size:12px;"><a href="architecture.html" style="color:var(--ledger);text-decoration:none;">&larr; How it's built</a></nav>
+
+  <header class="title-block">
+    <span class="eyebrow">Project overview</span>
+    <h1>Company Brain</h1>
+    <p class="dek">A shared research assistant for a company's own documents — built from nothing but the Python standard library, with reading open to everyone and every change tracked, gated, and reversible.</p>
+    <div class="meta-row">
+      <span><b>Type</b> — internal knowledge assistant + structured query layer</span>
+      <span><b>Built with</b> — Python, zero external dependencies</span>
+      <span><b>Status</b> — working prototype, actively extended</span>
+    </div>
+  </header>
+
+  <section>
+    <span class="eyebrow">Concept</span>
+    <h2>One system, two things it's good at</h2>
+    <p class="lede">Ask it a question in plain English and it searches every document for you. Ask it something exact — counts, filters, dates — and it runs a real query instead of guessing.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 780 160" role="img" aria-label="Anyone asks a question, Company Brain searches across every document at once, and returns an answer with a citation back to the source.">
+          <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="20" y="56" width="170" height="48" rx="4"/>
+            <rect x="305" y="56" width="200" height="48" rx="4" stroke="var(--ledger)" stroke-width="1.6"/>
+            <rect x="605" y="56" width="155" height="48" rx="4"/>
+          </g>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="12.5" fill="currentColor" text-anchor="middle">
+            <text x="105" y="84" dominant-baseline="central">Anyone asks</text>
+            <text x="405" y="76" dominant-baseline="central">Searches every</text>
+            <text x="405" y="92" dominant-baseline="central">document at once</text>
+            <text x="682" y="84" dominant-baseline="central">Answer + source</text>
+          </g>
+          <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#a1)">
+            <line x1="190" y1="80" x2="301" y2="80"/>
+            <line x1="505" y1="80" x2="601" y2="80"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Fig. 1 — No login, no setup, no picking a folder. One box, any question.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <span class="eyebrow">Architecture</span>
+    <h2>What happens the moment a document arrives</h2>
+    <p>Before anything else touches it, a new document is read, split into sections, and mirrored into two forms — a meaning index for open-ended questions, and a structured lookup table for exact ones. Both update together, so they can never disagree.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 820 220" role="img" aria-label="A new document is read and split into sections, which builds both a meaning index for search and a lookup table for facts, and the document becomes ready to use.">
+          <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="16" y="86" width="140" height="48" rx="4"/>
+            <rect x="196" y="86" width="180" height="48" rx="4"/>
+            <rect x="426" y="26" width="200" height="48" rx="4" stroke="var(--ledger)"/>
+            <rect x="426" y="146" width="200" height="48" rx="4" stroke="var(--ledger)"/>
+            <rect x="666" y="86" width="138" height="48" rx="4" stroke="var(--ledger)" stroke-width="1.6"/>
+          </g>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="12" fill="currentColor" text-anchor="middle">
+            <text x="86" y="114" dominant-baseline="central">New document</text>
+            <text x="286" y="106" dominant-baseline="central">Read &amp; split</text>
+            <text x="286" y="122" dominant-baseline="central">into sections</text>
+            <text x="526" y="54" dominant-baseline="central">Meaning index</text>
+            <text x="526" y="70" dominant-baseline="central">(for search)</text>
+            <text x="526" y="174" dominant-baseline="central">Lookup table</text>
+            <text x="526" y="190" dominant-baseline="central">(for facts)</text>
+            <text x="735" y="106" dominant-baseline="central">Ready to</text>
+            <text x="735" y="122" dominant-baseline="central">use</text>
+          </g>
+          <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#a2)">
+            <line x1="156" y1="110" x2="192" y2="110"/>
+            <line x1="376" y1="105" x2="422" y2="60"/>
+            <line x1="376" y1="118" x2="422" y2="160"/>
+            <line x1="626" y1="55" x2="662" y2="102"/>
+            <line x1="626" y1="165" x2="662" y2="118"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Fig. 2 — There's no "processing, check back later." Upload and search happen in the same request.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <span class="eyebrow">Access control</span>
+    <h2>Reading is free. Changing anything is not.</h2>
+    <p>Anyone in the company can ask questions, run structured queries, and browse — no account needed. Editing a document, uploading a new one, or building a new tool requires an authenticated <span class="badge gated">editor</span> login, enforced by the server on every single write, not just hidden in the interface.</p>
+    <p>Reading itself has a second, finer gate underneath it: every document carries a confidentiality level — public, internal, or restricted — and a <span class="badge gated">restricted</span> document is invisible to an anonymous question, in chat and in raw SQL alike, even though reading in general needs no login. It only surfaces once someone is actually logged in as an editor.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 780 250" role="img" aria-label="Anyone can ask, search, or browse without logging in. Only a person logged in with an editor badge can upload, edit, or build tools.">
+          <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <text x="20" y="26" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="1" fill="var(--ledger)">OPEN TO EVERYONE</text>
+          <text x="20" y="168" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="1" fill="var(--brass)">EDITOR LOGIN REQUIRED</text>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="20" y="38" width="160" height="48" rx="4"/>
+            <rect x="20" y="182" width="160" height="48" rx="4"/>
+            <rect x="600" y="94" width="160" height="66" rx="4" stroke-width="1.6"/>
+          </g>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="12" fill="currentColor" text-anchor="middle">
+            <text x="100" y="62" dominant-baseline="central">Anyone</text>
+            <text x="100" y="206" dominant-baseline="central">Editor, logged in</text>
+            <text x="680" y="120" dominant-baseline="central">Company</text>
+            <text x="680" y="136" dominant-baseline="central">Brain</text>
+          </g>
+          <path d="M180,62 C 340,62 420,120 596,124" fill="none" stroke="var(--ledger)" stroke-width="1.4" marker-end="url(#a3)"/>
+          <text x="330" y="52" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="var(--ledger)">ask · search · browse</text>
+          <g stroke="var(--brass)" stroke-width="1.6" fill="none">
+            <rect x="252" y="192" width="30" height="24" rx="2"/>
+            <path d="M258,192 v-8 a9,9 0 0 1 18,0 v8"/>
+          </g>
+          <path d="M180,206 C 220,206 236,206 250,206" fill="none" stroke="var(--brass)" stroke-width="1.4" marker-end="url(#a3)"/>
+          <path d="M284,206 C 420,206 480,150 596,138" fill="none" stroke="var(--brass)" stroke-width="1.4" marker-end="url(#a3)"/>
+          <text x="430" y="230" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="var(--brass)">upload · edit · build tools</text>
+        </svg>
+      </div>
+      <figcaption>Fig. 3 — The same rule applies everywhere, including the tool box below — reading is default-open, changing is a granted privilege.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <span class="eyebrow">Version history</span>
+    <h2>Nothing changes without a paper trail</h2>
+    <p>Every edit writes to two logs at once: a short entry saying who did what and when, and a full before-and-after copy of the content, linked by one ID. Undo isn't a special case — it just reads the old copy, restores it, and logs itself the same way everything else does.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 820 310" role="img" aria-label="Any change writes to an activity log and a version log at once, linked by one ID. Reverting reads the version log, restores the old content, and logs itself as a brand new activity entry.">
+          <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="310" y="20" width="200" height="48" rx="4"/>
+            <rect x="90" y="110" width="280" height="68" rx="4" stroke="var(--ledger)"/>
+            <rect x="470" y="110" width="280" height="68" rx="4" stroke="var(--ledger)"/>
+            <rect x="310" y="230" width="200" height="56" rx="4" stroke="var(--brass)" stroke-width="1.6"/>
+          </g>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="12" fill="currentColor" text-anchor="middle">
+            <text x="410" y="44" dominant-baseline="central">Any change</text>
+            <text x="230" y="134" dominant-baseline="central">Activity log</text>
+            <text x="230" y="152" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">who · what · when</text>
+            <text x="610" y="134" dominant-baseline="central">Version log</text>
+            <text x="610" y="152" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">full before &amp; after</text>
+            <text x="410" y="252" dominant-baseline="central">Revert</text>
+            <text x="410" y="268" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">restores the before-copy</text>
+          </g>
+          <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#a4)">
+            <line x1="380" y1="68" x2="270" y2="106"/>
+            <line x1="440" y1="68" x2="550" y2="106"/>
+            <line x1="610" y1="178" x2="410" y2="226"/>
+          </g>
+          <line x1="370" y1="144" x2="470" y2="144" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3 3"/>
+          <text x="420" y="136" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="currentColor" opacity="0.75">linked by one ID</text>
+          <path d="M310,258 C 150,258 150,196 230,178" fill="none" stroke="var(--brass)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#a4)"/>
+          <text x="120" y="222" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="var(--brass)">logs itself as</text>
+          <text x="120" y="234" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="var(--brass)">a new entry</text>
+        </svg>
+      </div>
+      <figcaption>Fig. 4 — Revert is not a delete. It's a normal, logged write that happens to restore an older version.</figcaption>
+    </figure>
+  </section>
+
+  <hr class="divider">
+
+  <section>
+    <span class="eyebrow">Extensibility</span>
+    <h2>Anyone with editor access can add a capability</h2>
+    <p>A "tool" is a saved shortcut question, written as a plain function. Save it, and it appears in the chat panel, the command line, and any future integration automatically — nothing else to wire up.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 820 210" role="img" aria-label="Writing a small function and adding one line to register it makes the tool automatically appear in the chat panel, the command line, and the API.">
+          <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="16" y="80" width="190" height="48" rx="4"/>
+            <rect x="292" y="80" width="200" height="48" rx="4" stroke="var(--ledger)" stroke-width="1.6"/>
+            <rect x="596" y="14" width="208" height="44" rx="4"/>
+            <rect x="596" y="82" width="208" height="44" rx="4"/>
+            <rect x="596" y="150" width="208" height="44" rx="4"/>
+          </g>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="12" fill="currentColor" text-anchor="middle">
+            <text x="111" y="108" dominant-baseline="central">Write a small function</text>
+            <text x="392" y="100" dominant-baseline="central">One line to register it</text>
+            <text x="700" y="40" dominant-baseline="central">Chat / tools panel</text>
+            <text x="700" y="108" dominant-baseline="central">Command line</text>
+            <text x="700" y="176" dominant-baseline="central">API, for later</text>
+          </g>
+          <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#a5)"><line x1="206" y1="104" x2="288" y2="104"/></g>
+          <g stroke="var(--ledger)" stroke-width="1.3" fill="none" marker-end="url(#a5)">
+            <path d="M492,96 C 540,60 560,45 592,36"/>
+            <line x1="492" y1="104" x2="592" y2="104"/>
+            <path d="M492,112 C 540,150 560,164 592,172"/>
+          </g>
+          <text x="545" y="200" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="var(--ledger)">same list, automatically</text>
+        </svg>
+      </div>
+      <figcaption>Fig. 5 — Editor-gated, like every other write. Building a tool is a privilege, not a default.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <span class="eyebrow">The tool box today</span>
+    <h2>Eleven tools, none of them tied to what's in the documents</h2>
+    <p>Every one below reads a document's <em>shape</em> — its department, sensitivity, date, owner — never its subject. Point this at a different company's contracts tomorrow and every one still works, unchanged.</p>
+    <table class="tools">
+      <tr><th>Tool</th><th>What it does</th></tr>
+      <tr><td class="name">stale_docs</td><td class="desc">Documents nobody's touched in a set number of days.</td></tr>
+      <tr><td class="name">sensitivity_audit</td><td class="desc">Every document at a given confidentiality level.</td></tr>
+      <tr><td class="name">team_digest</td><td class="desc">Everything one department has on file, grouped by type.</td></tr>
+      <tr><td class="name">doc_health</td><td class="desc">One-glance report card — freshness, owner, corrections on record.</td></tr>
+      <tr><td class="name">owner_lookup</td><td class="desc">Who's responsible for a document.</td></tr>
+      <tr><td class="name">related_docs</td><td class="desc">What a document is linked to, and how strongly.</td></tr>
+      <tr><td class="name">duplicate_finder</td><td class="desc">Pairs of documents that say almost the same thing.</td></tr>
+      <tr><td class="name">compare</td><td class="desc">Two documents, side by side, in full.</td></tr>
+      <tr><td class="name">who_changed</td><td class="desc">Complete edit history for one document.</td></tr>
+      <tr><td class="name">corrections_digest</td><td class="desc">Every human correction on record, most recent first.</td></tr>
+      <tr><td class="name">explain</td><td class="desc">The main chat engine, callable directly by name.</td></tr>
+    </table>
+  </section>
+
+  <hr class="divider">
+
+  <section>
+    <span class="eyebrow">Handling different kinds of documents</span>
+    <h2>It doesn't need to know what a document is about</h2>
+    <p>Any <code>.md</code> or <code>.txt</code> file works today. If it already has a metadata header, that's used as-is; if not, one is filled in automatically so nothing gets rejected at the door.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 780 200" role="img" aria-label="A new file with metadata already present is used as-is; one without metadata gets it filled in automatically; either way, the document is split into sections and indexed.">
+          <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="16" y="76" width="170" height="48" rx="4"/>
+            <rect x="250" y="20" width="230" height="48" rx="4"/>
+            <rect x="250" y="132" width="230" height="48" rx="4"/>
+            <rect x="560" y="76" width="200" height="48" rx="4" stroke="var(--ledger)" stroke-width="1.6"/>
+          </g>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="12" fill="currentColor" text-anchor="middle">
+            <text x="101" y="100" dominant-baseline="central">New .md or .txt file</text>
+            <text x="365" y="36" dominant-baseline="central">Has metadata already</text>
+            <text x="365" y="52" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">used as-is</text>
+            <text x="365" y="148" dominant-baseline="central">No metadata</text>
+            <text x="365" y="164" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">filled in automatically</text>
+            <text x="660" y="100" dominant-baseline="central">Split &amp; indexed</text>
+          </g>
+          <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#a6)">
+            <path d="M186,92 C 210,92 220,60 246,50"/>
+            <path d="M186,108 C 210,108 220,140 246,150"/>
+            <path d="M480,44 C 520,44 530,80 556,90"/>
+            <path d="M480,156 C 520,156 530,110 556,102"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Fig. 6 — The same pipeline as Fig. 2, just showing the one fork that decides whether metadata needs to be invented.</figcaption>
+    </figure>
+
+    <p style="margin-top:6px;">Not yet supported: PDFs, spreadsheets, images, and scanned documents — text-based files only, for now. See below.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">What's next</span>
+    <h2>A staged plan, not a wishlist</h2>
+    <div class="roadmap">
+      <div class="roadmap-col">
+        <h3>Already built</h3>
+        <ul>
+          <li>Twin index — meaning search + real SQL</li>
+          <li>Editor-gated writes, open reads</li>
+          <li>Confidentiality-tiered reading — restricted content stays hidden from anonymous questions and SQL alike</li>
+          <li>Full version history + revert, plus a one-word <code>undo</code> for your own last edit</li>
+          <li>Line-level editing and moves</li>
+          <li>11 generic, content-agnostic tools</li>
+          <li>Sessions expire; no standing login forever</li>
+        </ul>
+      </div>
+      <div class="roadmap-col">
+        <h3>Natural next step</h3>
+        <ul>
+          <li>PDF, DOCX, and spreadsheet ingestion</li>
+          <li>OCR for scanned documents and images</li>
+          <li>Named individual accounts, not one shared login</li>
+          <li>Scheduled re-indexing on a timer</li>
+        </ul>
+      </div>
+      <div class="roadmap-col">
+        <h3>Bigger bets</h3>
+        <ul>
+          <li>Generative answers on by default, with a cost cap</li>
+          <li>Slack / Teams bot on the same tool box</li>
+          <li>Multi-team deployments with separate scopes</li>
+          <li>Usage analytics — what's asked, what's missing</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <section>
+    <span class="eyebrow">Built with</span>
+    <div class="stat-row">
+      <div class="stat-tile"><b>0</b><span>external dependencies</span></div>
+      <div class="stat-tile"><b>100%</b><span>Python standard library</span></div>
+      <div class="stat-tile"><b>1</b><span>process — CLI &amp; web server, same code</span></div>
+      <div class="stat-tile"><b>Optional</b><span>generative mode, cost-gated behind a real API key</span></div>
+    </div>
+  </section>
+
+  <footer>
+    Company Brain — a working prototype demonstrating that an internal knowledge base can answer questions, cite its sources, track every change, and be safely extended by anyone with the right access — without a specialist team or a single paid dependency.
+  </footer>
+
+</div>
+
+</body>
+</html>

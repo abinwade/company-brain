@@ -22,6 +22,7 @@ gap if this ever left one trusted machine (see the note in ensure_seed_user).
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import secrets
 import time
@@ -34,6 +35,7 @@ CREDENTIALS_NOTE_PATH = VAR_DIR / "INITIAL_EDITOR_CREDENTIALS.txt"
 
 PBKDF2_ITERATIONS = 200_000
 SESSION_COOKIE_NAME = "brain_session"
+SESSION_TTL_SECONDS = 24 * 60 * 60
 ROLES = {"viewer", "editor"}
 
 
@@ -77,7 +79,7 @@ def verify_password(username: str, password: str) -> str | None:
     u = users.get(username)
     if not u:
         return None
-    if _hash_password(password, u["salt"]) != u["hash"]:
+    if not hmac.compare_digest(_hash_password(password, u["salt"]), u["hash"]):
         return None
     return u["role"]
 
@@ -113,10 +115,20 @@ def create_session(username: str, role: str) -> str:
 
 
 def get_session(token: str | None) -> dict | None:
+    """None if the token is missing, unknown, or past SESSION_TTL_SECONDS
+    since creation — an expired session is deleted on first use rather
+    than lingering in sessions.json forever."""
     if not token:
         return None
     sessions = _load_json(SESSIONS_PATH)
-    return sessions.get(token)
+    session = sessions.get(token)
+    if session is None:
+        return None
+    if time.time() - session["created"] > SESSION_TTL_SECONDS:
+        sessions.pop(token, None)
+        _save_json(SESSIONS_PATH, sessions)
+        return None
+    return session
 
 
 def delete_session(token: str | None) -> None:
