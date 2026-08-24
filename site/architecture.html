@@ -211,6 +211,29 @@
   .recipe ol li { margin-bottom: 8px; }
   .recipe ol li b { color: var(--ink); }
 
+  .outcomes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .outcome-tile {
+    flex: 1 1 200px;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .outcome-tile .check {
+    color: var(--ledger);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    margin-right: 6px;
+  }
+  .outcome-tile b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .outcome-tile span.desc { font-size: 13px; color: var(--ink-soft); }
+
   .divider {
     border: none;
     border-top: 1px solid var(--rule);
@@ -237,7 +260,7 @@
     }
     body { font-size: 12.5px; }
     .sheet { max-width: 100%; padding: 0; }
-    .diagram-frame, table.tools, .analogy, .recipe { box-shadow: none; break-inside: avoid; }
+    .diagram-frame, table.tools, .analogy, .recipe, .outcome-tile { box-shadow: none; break-inside: avoid; }
     figure { break-inside: avoid; }
     section { margin: 30px 0; break-inside: avoid-page; }
     a { color: var(--ledger); text-decoration: none; }
@@ -258,6 +281,41 @@
       <span><b>Status</b> — working prototype</span>
     </div>
   </header>
+
+  <figure style="margin: 0 0 40px;">
+    <div class="diagram-frame">
+      <svg viewBox="0 0 860 260" role="img" aria-label="The whole system in one picture: anyone can ask Company Brain a question and get back an answer with a citation; an editor who is logged in can additionally ask for a change, which comes back as a logged, reversible edit. Everything explained on the rest of this page is what happens inside the Company Brain box in the middle.">
+        <defs><marker id="arrowHero" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.3">
+          <rect x="20" y="52" width="160" height="50" rx="3"/>
+          <rect x="20" y="168" width="160" height="50" rx="3"/>
+          <rect x="345" y="96" width="190" height="72" rx="4" stroke="var(--ledger)" stroke-width="1.8"/>
+          <rect x="680" y="52" width="160" height="50" rx="3" stroke="var(--ledger)" stroke-width="1.6"/>
+          <rect x="680" y="168" width="160" height="50" rx="3" stroke="var(--brass)" stroke-width="1.6"/>
+        </g>
+        <g font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="13" fill="currentColor" text-anchor="middle">
+          <text x="100" y="82" dominant-baseline="central">Anyone</text>
+          <text x="100" y="198" dominant-baseline="central">Editor, logged in</text>
+          <text x="440" y="126" dominant-baseline="central" font-weight="600">Company Brain</text>
+          <text x="760" y="82" dominant-baseline="central">Answer + citation</text>
+          <text x="760" y="192" dominant-baseline="central">Logged, reversible</text>
+          <text x="760" y="208" dominant-baseline="central">change</text>
+        </g>
+        <text x="440" y="150" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10" fill="var(--ink-soft)">documents · meaning index · lookup table · access gate</text>
+        <g stroke="var(--ledger)" stroke-width="1.3" fill="none" marker-end="url(#arrowHero)">
+          <path d="M180,76 C 260,76 280,110 341,116"/>
+          <path d="M535,118 C 610,110 630,80 676,76"/>
+        </g>
+        <g stroke="var(--brass)" stroke-width="1.3" fill="none" marker-end="url(#arrowHero)">
+          <path d="M180,192 C 260,192 280,150 341,146"/>
+          <path d="M535,148 C 610,160 630,190 676,192"/>
+        </g>
+        <text x="255" y="66" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10" fill="var(--ledger)">asks a question</text>
+        <text x="255" y="212" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10" fill="var(--brass)">asks for a change</text>
+      </svg>
+    </div>
+    <figcaption>Fig. 1 — The whole page, compressed into one picture. Everything below is what's inside the middle box, and why.</figcaption>
+  </figure>
 
   <section>
     <span class="eyebrow">01 — The concept</span>
@@ -315,7 +373,7 @@
           </g>
         </svg>
       </div>
-      <figcaption>Fig. 1 — Every upload is read, split, and mirrored into two forms before it counts as "indexed."</figcaption>
+      <figcaption>Fig. 2 — Every upload is read, split, and mirrored into two forms before it counts as "indexed."</figcaption>
     </figure>
 
     <p>The "meaning index" is what makes a question like <em>"what's our policy on late refunds"</em> find the right paragraph, even if it never uses the word "refund." The "lookup table" is what makes a question like <em>"list every restricted document Legal owns"</em> instant and exact, the way a spreadsheet filter is exact — the two are kept in sync automatically, so they never disagree.</p>
@@ -360,7 +418,7 @@
           <text x="430" y="230" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="var(--brass)">upload · edit · build tools</text>
         </svg>
       </div>
-      <figcaption>Fig. 2 — Reading needs no account. Changing anything, including building a new tool, needs an editor login.</figcaption>
+      <figcaption>Fig. 3 — Reading needs no account. Changing anything, including building a new tool, needs an editor login.</figcaption>
     </figure>
 
     <div class="analogy">
@@ -368,7 +426,49 @@
     </div>
 
     <h3>A second gate, underneath the first</h3>
-    <p>"Open to everyone" still has a limit: every document carries a confidentiality level — public, internal, or restricted — set in its own metadata, the same index card described above. An anonymous question is only ever matched against public and internal documents; a restricted one simply never enters the result set, whether the question comes through the chat box or as raw SQL. It isn't hidden after the fact — it's excluded from the search itself, so there's nothing to accidentally leak through a cleverly worded question.</p>
+    <p>"Open to everyone" still has a limit: every document carries a confidentiality level, set in its own metadata — the same index card described above.</p>
+
+    <figure>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 820 280" role="img" aria-label="Public and internal documents are matched for both anonymous and editor questions. Restricted documents are only ever matched for a logged-in editor's question — they are excluded from an anonymous question's search entirely, not merely hidden afterward.">
+          <defs><marker id="arrowD" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0,0 8,4 0,8" fill="currentColor"/></marker></defs>
+          <g fill="none" stroke="var(--ledger)" stroke-width="1.4">
+            <rect x="20" y="58" width="190" height="72" rx="4"/>
+          </g>
+          <g fill="none" stroke="var(--brass)" stroke-width="1.6">
+            <rect x="20" y="172" width="190" height="60" rx="4"/>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="580" y="30" width="220" height="54" rx="4"/>
+            <rect x="580" y="172" width="220" height="54" rx="4" stroke="var(--brass)" stroke-width="1.6"/>
+          </g>
+          <g font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="12.5" fill="currentColor" text-anchor="middle">
+            <text x="115" y="88" dominant-baseline="central" font-weight="600">Public</text>
+            <text x="115" y="106" dominant-baseline="central" font-weight="600">Internal</text>
+            <text x="115" y="204" dominant-baseline="central" font-weight="600" fill="var(--brass)">Restricted</text>
+            <text x="690" y="50" dominant-baseline="central">Anonymous question</text>
+            <text x="690" y="66" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">sees this</text>
+            <text x="690" y="192" dominant-baseline="central">Editor question</text>
+            <text x="690" y="208" dominant-baseline="central" fill="var(--ink-soft)" font-size="10.5">sees this</text>
+          </g>
+          <g stroke="var(--brass)" stroke-width="1.6" fill="none">
+            <rect x="176" y="184" width="24" height="20" rx="2"/>
+            <path d="M181,184 v-7 a7,7 0 0 1 14,0 v7"/>
+          </g>
+          <g stroke="var(--ledger)" stroke-width="1.3" fill="none" marker-end="url(#arrowD)">
+            <path d="M210,80 C 380,80 420,57 576,57"/>
+            <path d="M210,110 C 380,140 420,190 576,192"/>
+          </g>
+          <path d="M210,202 C 380,202 420,199 576,199" fill="none" stroke="var(--brass)" stroke-width="1.5" marker-end="url(#arrowD)"/>
+          <path d="M170,172 C 300,120 340,90 380,84" fill="none" stroke="var(--brass)" stroke-width="1.3" stroke-dasharray="3 4" opacity="0.8"/>
+          <g font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="16" fill="var(--brass)">
+            <text x="390" y="90">✕</text>
+          </g>
+          <text x="440" y="72" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10" fill="var(--brass)">never reaches an anonymous question</text>
+        </svg>
+      </div>
+      <figcaption>Fig. 4 — Restricted documents aren't hidden after the fact — they're excluded from the search itself, in chat and in raw SQL alike. There's nothing to accidentally leak through a cleverly worded question.</figcaption>
+    </figure>
   </section>
 
   <hr class="divider">
@@ -428,7 +528,7 @@
           <text x="545" y="200" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="var(--ledger)">same list, automatically</text>
         </svg>
       </div>
-      <figcaption>Fig. 3 — Registering a tool once wires it into every surface that reads the same shared list.</figcaption>
+      <figcaption>Fig. 5 — Registering a tool once wires it into every surface that reads the same shared list.</figcaption>
     </figure>
   </section>
 
@@ -451,12 +551,12 @@ def sponsor_lookup(team: str) -> dict:
     </div>
 
     <p>The moment that's saved, three things happen with no further work anywhere else in the system:</p>
-    <ul class="plain">
-      <li>It appears as a button in the tool box — the system reads the function's own argument names (<code>team</code>, here) to know what to ask for, so nobody has to describe the tool a second time to the interface.</li>
-      <li>It becomes callable from the command line, using the same short name.</li>
-      <li>It becomes reachable by anything else built on top later — a Slack bot, another internal tool — through one shared list.</li>
-    </ul>
-    <p>And per Fig. 2: building or running a tool needs the same editor login as uploading or editing a document. It's a capability that comes with credentials, not something every visitor gets by default.</p>
+    <div class="outcomes">
+      <div class="outcome-tile"><b><span class="check">✓</span>Tool box button</b><span class="desc">Reads the function's own argument names (<code>team</code>, here) — nobody describes the tool twice.</span></div>
+      <div class="outcome-tile"><b><span class="check">✓</span>Command line</b><span class="desc">Callable immediately, using the same short name.</span></div>
+      <div class="outcome-tile"><b><span class="check">✓</span>Anything built later</b><span class="desc">A Slack bot, another internal tool — reachable through one shared list.</span></div>
+    </div>
+    <p>And per Fig. 3: building or running a tool needs the same editor login as uploading or editing a document. It's a capability that comes with credentials, not something every visitor gets by default.</p>
   </section>
 
   <footer>
