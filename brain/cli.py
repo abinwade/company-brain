@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -38,7 +39,10 @@ def main(argv=None):
     p_revert.add_argument("entry_id", type=int)
 
     p_serve = sub.add_parser("serve", help="Start the web UI + API")
-    p_serve.add_argument("--port", type=int, default=8765)
+    p_serve.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8765)))
+    p_serve.add_argument("--host", default=os.environ.get("BRAIN_HOST", "127.0.0.1"),
+                          help="bind address — leave as 127.0.0.1 for local-only, use 0.0.0.0 to accept "
+                               "connections from other machines (e.g. when deployed)")
 
     p_tool = sub.add_parser("tool", help="Invoke a registered tool")
     p_tool.add_argument("name")
@@ -114,7 +118,7 @@ def main(argv=None):
         print(entry["summary"])
     elif args.cmd == "serve":
         from .server import serve
-        serve(port=args.port)
+        serve(port=args.port, host=args.host)
     elif args.cmd == "tools":
         for t in tools.list_tools():
             print(f"{t['name']:22s} {t['description']}")

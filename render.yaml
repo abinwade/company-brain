@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: company-brain
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: "python3 -m brain serve --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0

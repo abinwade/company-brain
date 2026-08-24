@@ -1312,11 +1312,17 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": "not found"}, 404)
 
 
-def serve(port: int = 8765):
+def serve(port: int = 8765, host: str = "127.0.0.1"):
+    """host defaults to localhost-only — the safe default for running this
+    on your own machine. Pass host="0.0.0.0" (what hosting platforms like
+    Render need) to accept connections from outside the machine; the CLI's
+    --host flag is how that gets set, never a silent default.
+    """
     qa.get_index()
     seeded = auth.ensure_seed_user()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Company Brain running at http://127.0.0.1:{port}")
+    httpd = ThreadingHTTPServer((host, port), Handler)
+    display_host = "127.0.0.1" if host == "0.0.0.0" else host
+    print(f"Company Brain running at http://{display_host}:{port}")
     if seeded:
         print(
             "\nNo editor accounts existed yet — created one:\n"
