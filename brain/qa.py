@@ -37,6 +37,10 @@ _index: Index | None = None
 # between "confidently wrong" and "honestly says it doesn't know."
 MIN_CONFIDENT_SCORE = 0.08
 
+# The best match must also mention at least this share of what was asked,
+# weighted by how rare each word is (see Index.coverage).
+MIN_COVERAGE = 0.5
+
 
 def _rebuild(chunks: list) -> tuple[Index, dict]:
     """The one place 'indexing' actually happens: build the TF-IDF vectors
@@ -83,7 +87,7 @@ def reindex_with_trace() -> list[str]:
     return trace
 
 
-def _extractive_answer(question: str, hits: list[tuple]) -> str:
+def _extractive_answer(question: str, hits: list[tuple], index: Index) -> str:
     if not hits:
         return "I couldn't find anything in the knowledge base for that. Try rephrasing, or this may genuinely not be documented yet."
     lines = []
@@ -96,11 +100,12 @@ def _extractive_answer(question: str, hits: list[tuple]) -> str:
     docs = [h for h in hits if h[0].kind != "correction"]
     if docs:
         top_chunk, top_score = docs[0]
-        if top_score < MIN_CONFIDENT_SCORE and not corrections:
+        coverage = index.coverage(question, top_chunk)
+        if (top_score < MIN_CONFIDENT_SCORE or coverage < MIN_COVERAGE) and not corrections:
             preview = top_chunk.text[:200] + ("…" if len(top_chunk.text) > 200 else "")
             lines.append(
-                f"Nothing in the knowledge base matches that with real confidence (best match scored "
-                f"{top_score:.2f}, well below the usual bar for a real answer) — this may genuinely not "
+                f"Nothing in the knowledge base matches that with real confidence (the best match covers "
+                f"{coverage:.0%} of what was asked) — this may genuinely not "
                 f"be documented. The closest thing found, in case it's still useful:"
             )
             lines.append(f"> {preview}  _([{top_chunk.citation()}], weak match)_")
@@ -171,7 +176,7 @@ def ask(question: str, team: str | None = None, k: int = 5, doc_ids: set[str] | 
     answer = _generative_answer(question, hits)
     mode = "generative"
     if answer is None:
-        answer = _extractive_answer(question, hits)
+        answer = _extractive_answer(question, hits, index)
         mode = "extractive"
 
     q_tokens = set(tokenize(question))
