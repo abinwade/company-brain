@@ -130,4 +130,4 @@ Steps for hosting the write-up or the app are in [DEPLOY.md](DEPLOY.md).
 
 ## Notes
 
-This started as a take-home assignment and grew into a fuller prototype through iterative feedback. The demo corpus (FIFA World Cup history, 1990–2026) is placeholder content chosen for variety, not the point — the retrieval, access control, versioning, and tool layer are all content-agnostic and would work unchanged on a real company's documents.
+Built and extended by Ajinkya Binwade through iterative testing and feedback. The demo corpus (FIFA World Cup history, 1990–2026) is placeholder content chosen for variety, not the point — the retrieval, access control, versioning, and tool layer are all content-agnostic and would work unchanged on a real company's documents.
