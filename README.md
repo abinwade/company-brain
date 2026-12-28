@@ -4,6 +4,20 @@ A shared research assistant for a company's own documents — ask it anything in
 
 ## See it live
 
+**[Try the app](https://company-brain-oj3y.onrender.com/)** (no login needed to ask questions)
+
+It runs on a free server that sleeps when nobody is using it, so the first load can take up to a minute. The demo documents cover World Cup history and a sample warehouse, so try:
+
+- `Who won the Golden Boot in 2014?`
+- `Who scored the fastest goal in World Cup history?`
+- `Which shipments need a signature on delivery?`
+- `What is the refund policy?` (not in the documents, so it should say it has no confident answer)
+- `SELECT title, updated FROM documents`
+
+Questions appear in the app's public activity list, so please don't enter anything private.
+
+**Read about it**
+
 - [Project overview](https://ajinkyabinwade-companybrain.netlify.app/): what's built, access control, version history, tools and roadmap
 - [How it's built](https://ajinkyabinwade-companybrain.netlify.app/architecture): the architecture, explained with diagrams
 
